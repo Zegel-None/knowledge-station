@@ -122,3 +122,9 @@ tools/gov-qa/state/.poll.lock
 # 的既有约定（同 docs/research/papers/*.pdf、hindsight-official/llms-full.txt），
 # 留在盘上不入库；**重建命令**见 specs/006-law-catalog-refresh/research.md R1。
 specs/006-law-catalog-refresh/rollback-*.csv
+
+# normalens 沙盒（本机试用用，不入库）
+.normalens-sandbox/
+# 本机 tempfile.gettempdir() 解析异常 ⇒ pytest 把临时目录写进仓库根（2026-11-30 实测）
+pytest-of-*/
+jieba.cache

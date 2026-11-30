@@ -22,6 +22,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "docs" / "scan-rename-targets.py"
 
@@ -81,7 +83,15 @@ def test_non_ascii_paths_survive_round_trip():
 
 
 def test_govqa_data_dir_is_excluded():
-    """采集数据目录必须被剪掉——它由另一个自动化拥有，不归本命名规范管。"""
+    """采集数据目录必须被剪掉——它由另一个自动化拥有，不归本命名规范管。
+
+    ⚠ 2026-11-30 起 **skip**（不是删掉判据）：`tools/gov-qa/` 整棵目录按业主令删除
+    （GitHub 瘦身，944 MB 研究数据与产物），本判据的前提——"仓库里确实存在
+    tools/gov-qa/data/ 下的受管文件"——已不成立，硬跑只会报"前提不满足"，
+    那不是扫描器的缺陷。
+    若将来恢复该目录：删掉下面这行 skip 即可，判据本身没动过。
+    """
+    pytest.skip("2026-11-30：tools/gov-qa/ 已整体删除，本判据的前提文件不存在")
     files = SCANNER.tracked_files()
     data_files = [f for f in files if f.startswith("tools/gov-qa/data/")]
     assert data_files, "前提：本仓确实有 tools/gov-qa/data/ 下的受控文件"
