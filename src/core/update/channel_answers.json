@@ -1,0 +1,1479 @@
+{
+  "generated_at": "2026-09-18",
+  "note": [
+    "五类能力表（R6c）：每条渠道声明它能回答 发布/修订/废止/现行性/编号核验 中的哪几类。",
+    "本文件是**派生物**：每条都带 basis（追得回调研文档/适配器代码）与 confidence。",
+    "口径（R6c-1 定）：**mock/fixture 才供数的字段不算能力**——能力必须有真实通路或实测证据；",
+    "`answers: []` 有两种含义（非状态渠道 / 页面取不到能力未证实），区分看 basis 与台账的 state。",
+    "⚠ R1 那批标 medium：调研期声明，本轮未逐条复核（升 high 需适配器代码级证据）。"
+  ],
+  "classes": [
+    "发布",
+    "修订",
+    "废止",
+    "现行性",
+    "编号核验"
+  ],
+  "channels": {
+    "ch:official_gb": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "official_gb.py:97 dates=re.findall('<td>(\\d{4}-\\d{2}-\\d{2})</td>'); official_gb.py:36-53 _impl_date 取第 2 格=实施日期；official_gb.py:128 effective_date",
+          "note": "真 HTML 表格解析（非 mock）。取得实施日期；发布日期作为证据列存在但被 _impl_date 明示丢弃（deliberate：避免把发布当实施）。发布类要的是日期，故判 supported，但产出的是实施日期。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "supported",
+          "evidence": "official_gb.py:126 derive_change_type(standard_no, version, legal_status) → base.py:164-179；状态词表 base.py:68-73 含 被代替→superseded",
+          "note": "能判「有新版本」（version 归一号不等→new_version，被代替→superseded），但不是代替关系解析——是结果行 status 列的作者声明。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "official_gb.py:96 m_state 只取 (现行|即将实施|被代替|废止) 状态串；official_gb.py:97 日期正则只收列内 YYYY-MM-DD 且 _impl_date(36-53) 只认「实施日期」列",
+          "note": "有废止状态串（→withdrawn），但结果里没有任何废止日期；_impl_date 的 docstring 明写将来若多出废止日期列 [1] 仍是实施日期。废止类要的「废止日期与依据」只拿到「依据=状态列」，日期拿不到。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "official_gb.py:96 状态串 → official_gb.py:116 map_state_text → base.py:68-73 STATE_TEXT_MAP（现行/即将实施/被代替/废止）",
+          "note": "权威源（openstd）状态列直接映射四种 legal_status，是真正的「今天状态」。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "official_gb.py:136 pick_row_by_norm → base.py:137-156（先精确归一号，否则同主体去年代取号最大）；official_gb.py:114 version=row['code']",
+          "note": "能判「这个号在权威库的返回行里存不存在」（精确匹配）；但同主体兜底会把别年代的号当命中（base.py:152-156），且无「写法是否规范」判定。故按口径「只有找到/没找到、没有编号规范判定」= partial。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/official_gb.py (OfficialGbAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:web": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "web_fallback.py:80-87 _DATE_RE.search(text) → effective_date；web_fallback.py:67-68 标题内标准号 token 正则取 version",
+          "note": "从标题+摘要里正则取日期与版本号（真解析，非 mock 独占）。"
+        },
+        "修订": {
+          "verdict": "supported",
+          "evidence": "web_fallback.py:84 derive_change_type(standard_no, version, legal_status) → base.py:164-179（版本号不等→new_version）；web_fallback.py:59-62 按去年代主体匹配，新版结果标题含新号也算命中",
+          "note": "能判「有没有新版」。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "web_fallback.py:28-29 _STATUS_HINTS 含 ('废止','withdrawn')；web_fallback.py:80-87 但 effective_date 取的是 _DATE_RE 的第一个日期，不分发布/废止",
+          "note": "只有标题/摘要里的「废止」关键词→状态串，没有任何废止日期或依据；日期字段语义不明（可能是发布日期/施行日期/废止日期，代码不区分）。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/web_fallback.py (WebFallbackAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:govcn": {
+      "answers": [
+        "发布",
+        "废止",
+        "现行性"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "govcn_announce.py:70-73 fetch 真接口 search-gov/data；govcn_announce.py:77 rows=[{**r,'date': r.get('pubtime')} for r in parse_rows(body)]（parse_rows 在 src/core/knowledge/law_source/govcn_client.py:54-73，字段 pubtime）；govcn_announce.py:108 effective_date=hit['date']",
+          "note": "取到政策文件库的发布日期（pubtime），是真解析。⚠2026-09-18 换棒后走真接口，但解析器复用 govcn_client.parse_rows——真实响应形状未在本轮联网核实，标 supported 依据的是代码确实读了 pubtime 而不是只读 mock。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "govcn_announce.py:95 if '废止' in title: legal_status='withdrawn'",
+          "note": "只判公告**标题里有没有「废止」两字**；没有废止日期（effective_date 取的是 hit['date']=pubtime，即发布日期），也没有废止依据的结构化字段。是关键词启发式，不是解析。"
+        },
+        "现行性": {
+          "verdict": "partial",
+          "evidence": "govcn_announce.py:97-100（version 与请求号归一号相等→'effective'；否则→'upcoming'）",
+          "note": "⚠最弱的一类：三条 branch 全部是**猜**——标题含「废止」→withdrawn、版本号相等→effective、其余→upcoming。政策文件库里根本没有「法律状态」字段，命中的只是「这份公告提到了这个号」。R6c 设计 §2 原话即「govcn 只答『政策库里提没提到』」，与本判定一致。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/govcn_announce.py (GovcnAnnounceAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:laws_db": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "laws_db.py:84 effective_date=str(best.get('sxrq') or best.get('gbrq') or '')（gbrq=公布日期，laws_db.py:67 排序也用它）；laws_db.py:86-87 raw 收录 ('bbbs','title','flxz','zdjgName','gbrq','sxrq','sxx')",
+          "note": "读的是真接口 POST /law-search/search/list（laws_db.py:43）返回行里的 gbrq/sxrq。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "supported",
+          "evidence": "laws_db.py:20-25 SXX_LEGAL{2:'superseded'}（sxx 是上一级字段，取值在 laws_db.py:68 best.get('sxx')）；laws_db.py:78 change_type 取 superseded/withdrawn",
+          "note": "sxx=2「被修改」→superseded，是权威源给出的状态码本身带「已修改」语义。⚠但**没有代替关系**：不给出代替它的新号，change_type=superseded 也不带 latest_version。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "laws_db.py:20-25 SXX_LEGAL{1:'withdrawn'}；laws_db.py:84 effective_date 只从 sxrq/gbrq 取，没有任何废止日期字段",
+          "note": "sxx=1「已废止」给出废止**状态**，但法规库搜索行没有废止日期字段，代码也没找；废止日期/依据拿不到。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "laws_db.py:20-25 + laws_db.py:69 SXX_LEGAL.get(sxx)（3=现行有效→effective，4=尚未生效→upcoming）；laws_db.py:70-72 未知码告警不猜测",
+          "note": "权威库的时效枚举直接映射，四态齐全，未知道不猜。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "laws_db.py:51 query=(standard_name or standard_no)；laws_db.py:61 命中判据是 target in norm_title(row) or norm_title(row) in target（**标题**匹配）；laws_db.py:55 target=re.sub(r'\\s+','',query)",
+          "note": "不解析被请求的「号」本身，只用它（或标准名）当查询词再比**标题**；不产出权威侧的号，也不给规范判定。注意 laws_db.py:73 bbbs 只用作证据链接（laws_db.py:85），没有作为「编号核验」结果暴露。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/laws_db.py (LawsDbAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:ndls": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "ndls.py:256 pub=str(data.get('a101'))（发布日期）；ndls.py:268 raw['issue_date']=pub；R6c-3e 起 published_date=pub（ndls.py:242）；R6c-7 起三个日期各占一槽（ndls.py:278-282）",
+          "note": "a101 确实被解析（进 raw.issue_date，随结果落库），但**不是一等字段**：ChannelResult 只有 effective_date 一个日期槽，正常单（有 a205）拿到的是实施日期，发布语义被顶掉。行内降级（ndls.py:222-241，_from_row）连 issue_date 都不落 raw。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "supported",
+          "evidence": "ndls.py:280-305 _newer_version 从 a461list/a462list 解析代替关系，挑同主体且年代更大的号；ndls.py:294 for key in ('a461list','a462list')；ndls.py:266-268 raw 原样透传两表；ndls.py:273 derive_change_type",
+          "note": "真的解了代替链（作者渠道里唯一一处），且新号进 latest_version。"
+        },
+        "废止": {
+          "verdict": "supported",
+          "evidence": "ndls.py:258 wd=str(data.get('a206'))（废止日期）；ndls.py:281 withdrawn_date=wd（一等槽）；ndls.py:268 raw['withdrawn_date']=wd。R6c-7 改：旧写法 wd 会顶掉 effective_date，现在 effective_date 恒为 a205 实施日期（ndls.py:278）",
+          "note": "废止日期真正一级落地（R6c-7 起落**自己的槽** `ChannelResult.withdrawn_date`，不再顶 effective_date）——18 条里只有 ndls/hbba/dbba 做到这点。⚠ R6c-7 补：降级档（无 a206）`withdrawn_date=None`（**不知道，不回落实施日期冒充**）。⚠降级路径不完整：detail=False（体检模式，ndls.py:114-120）与详情不可用（ndls.py:129-136）都走 _from_row，note='row_only'/'detail_unavailable'，此时无 a206、无代替关系。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "ndls.py:52-60 NDLS_STATE_MAP（现行/未生效/被代替/作废/废止/废止转行标/已修订）；ndls.py:178-185 _state_of + 未知串告警",
+          "note": "12 个实测状态词的确定性白名单，词表最全，未知不猜。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "ndls.py:201-212 _pick_search_row（先 _dash_norm(a100)==target 精确，否则同主体取号最大）；ndls.py:174-176 _dash_norm 额外折 en/em-dash",
+          "note": "能判「在权威库存不存在」；无写法是否规范的判定，且同主体兜底会跨年代命中。按口径 partial。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/ndls.py (NdlsAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:std_samr_hb": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "std_samr_hb.py:99 effective_date=(str(row.get('ACT_DATE') or row.get('ISSUE_DATE') or '').strip() or None)",
+          "note": "ISSUE_DATE（发布日期）真进了一级字段（无 ACT_DATE 时即 effective_date）；98 行注释明写本库无废止日期字段、废止的日期取实施日期。是有代码依据的真解析，不是 mock 独占。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "partial",
+          "evidence": "std_samr_hb.py:85-86 raw_state=row['STATE'] → map_state_text（base.py:68-73 含 被代替→superseded）；全文件无任何代替号字段解析",
+          "note": "能判「有新版」（被代替→superseded），但 std.samr 行里实际有 G_STATE 等替代线索，代码一个代替号都没解，也不给新号。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "std_samr_hb.py:86 STATE='废止'→map_state_text→withdrawn；std_samr_hb.py:98-99 但日期取 ACT_DATE/ISSUE_DATE；std_samr_hb.py:16-17 docstring 自述「本库无废止日期字段」",
+          "note": "有废止状态串，**无废止日期**（代码诚实标注，但能力仍然只有一半）。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "std_samr_hb.py:86 map_state_text（现行/即将实施/废止/被代替）；std_samr_hb.py:66 请求带 searchText+op+ISSUE_DATE",
+          "note": "行业标准目录的 STATE 列直接映射。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "std_samr_hb.py:107 pick_row_by_norm(rows, compact, code_key='STD_CODE') → base.py:137-156；std_samr_hb.py:58-61 号归一后做 searchText，空号直接 miss",
+          "note": "存在性可判（精确 + 同主体兜底）；无规范判定。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/std_samr_hb.py (StdSamrHbAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:hbba": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "hbba.py:118-121 三个日期分槽（issueDate→published_date:hbba.py:133、actDate→effective_date、fzDate→withdrawn_date:hbba.py:130）；R6c-3e 之前 issueDate 只在 docstring 与 raw.row（hbba.py:136）里，未命名解析",
+          "note": "issueDate（批准/发布日期）在响应里、且被整行放进 raw.row，但代码**没有把它解析成命名字段**（对比 ndls.py:263-265 cssn.py:199 都显式落 issue_date）。发布日期不是被解析出来的，是被整行顺带带出的。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "partial",
+          "evidence": "hbba.py:43 _SACINFO_STATE_MAP={'有更新版':'superseded'}；hbba.py:60-65 _sacinfo_state；全文件**无 reviseStdCodes** 读取（该词只出现在 docstring hbba.py:7/15）",
+          "note": "⚠典型「docstring 里写了 ≠ 实现了」：模块 docstring 说 reviseStdCodes 是被取代的更早版本号，代码一行都没读。能判「有新版」（状态='有更新版'），拿不到新版号/代替关系。"
+        },
+        "废止": {
+          "verdict": "supported",
+          "evidence": "hbba.py:118-121 withdrawn_date=_epoch_ms_to_date(row.get('fzDate'))（仅废止行；fzDate 是一手真值）；hbba.py:128-130 实施槽只放 actDate。R6c-7 改：旧写法把 fzDate 塞进 effective_date；hbba.py:66 map_state_text('废止')→withdrawn",
+          "note": "废止日期真一级落地（fzDate），加上状态串——这一类是真的全。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "hbba.py:108-113 raw_state=row['status']，hbba.py:65 _SACINFO_STATE_MAP or map_state_text（现行/即将实施/废止 + 有更新版）",
+          "note": "平台状态串直接映射，未知串告警不猜。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "hbba.py:135-137 pick_row_by_norm(records, standard_no, code_key='code') → base.py:137-156",
+          "note": "存在性可判；无规范判定。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/hbba.py (HbbaAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:dbba": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "dbba.py:20 from ...hbba import _SacinfoQueryAdapter（解析全在 hbba.py）；hbba.py:118-133 三个日期分槽（issueDate→published_date）；R6c-3e 之前无命名 issueDate",
+          "note": "与 ch:hbba 同体同源，判定同 hbba：issueDate 未命名解析。dbba.py 全文 27 行，无任何自己的解析代码。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "partial",
+          "evidence": "hbba.py:43 _SACINFO_STATE_MAP（有更新版→superseded）；hbba.py 无 reviseStdCodes 读取（dbba.py:9 docstring 举了 reviseStdCodes=DB11/T 713-2010 的例子）",
+          "note": "同 hbba：docstring 举例的 reviseStdCodes 代码没读。"
+        },
+        "废止": {
+          "verdict": "supported",
+          "evidence": "hbba.py:118-121 fzDate → withdrawn_date（dbba 共用同一解析）；hbba.py:66 map_state_text。R6c-7 改：不再进 effective_date",
+          "note": "同 hbba。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "hbba.py:108-113 + hbba.py:65",
+          "note": "同 hbba。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "hbba.py:135-137 pick_row_by_norm(code_key='code')",
+          "note": "同 hbba。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/dbba.py (DbbaAdapter) — 复用 hbba._SacinfoQueryAdapter",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:ttbz": {
+      "answers": [
+        "发布",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "ttbz.py:178-179 raw_date=json_ld['datePublished'] or portal['publishDate'] or row['publishDate']；ttbz.py:188 effective_date=raw_date",
+          "note": "三级回退解析发布日期，且真进一级字段（ttbz.py:29-30 明示口径取 datePublished）。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "ttbz.py:75-78 _PORTAL_KEYS/_ROW_KEYS 含 'abolishDate'，但**全文件无任何读取它的赋值**（abolishDate 仅出现在 18/36/78/80 行的常量与 docstring 里）；ttbz.py:178-179 日期只取 datePublished",
+          "note": "⚠又一处 docstring/白名单写了但没实现：portal blob 里的 abolishDate 被登记进 raw 白名单却从不解析，废止日期拿不到；状态侧 ttbz.py:170-172 map_state_text 可给 withdrawn（ttbz.py:20-23 另注：废止标准不进常规检索，按查无处理）。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "ttbz.py:170-172 raw_state=status_line or portal['standardStatusName'] or row['standardStatusName'] → map_state_text；ttbz.py:236-239 _extract_status_line 解析 el-tag 状态行",
+          "note": "状态行 → portal blob → 检索行三级回退，未知串告警不猜。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "ttbz.py:168-169 latest=json_ld['identifier'] or portal['standardNo'] or row['standardNo']；ttbz.py:130-142 _pick_row（_canon 精确优先，否则同主体取号最大）；ttbz.py:84-86 _canon 折长横 U+2014",
+          "note": "读取权威侧公布的 identifier（标准号，做法最接近规范判定），但最终仍只是「找到/没找到」，没有形式合法性判定。按口径 partial。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/ttbz.py (TtzbAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:mee": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "partial",
+          "evidence": "mee.py:48-52 列号常量只到 COL_EFF=5（标准实施时间）；mee.py:110-115 parse_report_page 只取 COL_EFF 并 _DATE_RE 抽日期赋 effective_date；mee.py:143-144 / 161-170 legal_status=None、change_type=None",
+          "note": "报告页只有「标准实施时间」列，代码只解这一列 → 拿到的是**实施**日期，不是发布；且明确不产出状态。真实 PDF 里确有「发布 2017-04-25 / 实施 2017-06-01」（mee.py:17 记录），但代码不解析 PDF 正文，也不解析公告发布日期。故「什么时候发布的」只答一半。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/mee.py (MeeAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:mem_gov": {
+      "answers": [
+        "发布",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "partial",
+          "evidence": "mem_gov.py:99-100 _TITLE_EFFECTIVE=(批准|发布|颁布) 命中即 kind='effective'；mem_gov.py:53-55 version=None、change_type='no_change'；mem_gov.py:64 effective_date=None",
+          "note": "只能答「近期公告里提到了这个号且标题是批准/发布类」；**无任何日期**（effective_date 硬编码 None），也无 latest_version（硬编码 None，且 change_type 永不为 new_version，mem_gov.py:55）。发布类要的是「什么时候发布的」——答不出来。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "mem_gov.py:97-98 _TITLE_WITHDRAWN=(废止|替代|作废) 命中 kind='withdrawn'；mem_gov.py:54 legal_status='withdrawn'、mem_gov.py:64 effective_date=None",
+          "note": "废止由**公告标题关键词**判定（不是状态字段），无废止日期、无结构化依据（只有公告 URL 当证据）。依据部分成立（真人可点公告），日期完全没有。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/mem_gov.py (MemGovAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:mohurd": {
+      "answers": [
+        "发布",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "partial",
+          "evidence": "mohurd.py:50-54 ChannelResult(latest_version=None, effective_date=None)；全文无日期字段解析（mohurd.py:73-79 只判号是否出现在正文 + 标题关键词）",
+          "note": "mohurd.py:4-5 docstring 说公告详情含「发布时间/实施日期/废止条文清单」，代码一个日期都没解（_fetch_text 取回 HTML 后只做 norm_no 包含判定）。发布日期拿不到。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "mohurd.py:76-77 _TITLE_WITHDRAWN=(废止|替代|作废) 命中 kind='withdrawn'；mohurd.py:47 legal_status='withdrawn'；mohurd.py:53 effective_date=None",
+          "note": "同 mem_gov：标题关键词判定，无废止日期（effective_date 硬编码 None），且 docstring 提到的「废止条文清单」未解析。⚠台账 wiring=unwired。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/mohurd.py (MohurdAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:cssn": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "cssn.py:183 pub=str(row.get('a101'))；cssn.py:199 raw={'issue_date': pub, 'impl_date': impl}；cssn.py:188 eff=impl or pub",
+          "note": "a101 被解析成命名 raw 字段 issue_date，但一级 effective_date 取 impl（实施）——发布语义不在响应契约的一等字段上。与 ndls 同形（都是 raw 里有一级里没有）。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "partial",
+          "evidence": "cssn.py:49-56 CSSN_STATE_MAP{'被代替':'superseded'}；cssn.py:168-174 _state_of；全文件无代替号字段解析",
+          "note": "能判「有新版」（被代替），但无代替关系/新号。⚠与 hbba 的差别在于：cssn 的 docstring 没有声称解了代替号，所以这里是「能力不足」而非「docstring 骗人」。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "cssn.py:49-56 CSSN_STATE_MAP{'作废':'withdrawn','废止':'withdrawn','废止转行标':'withdrawn'}；cssn.py:187 注释「cssn 无废止日期列」；cssn.py:188 eff=impl or pub",
+          "note": "有较全的废止状态词；**无废止日期**（代码自述该库无此列），也就无废止依据日期。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "cssn.py:168-174 _state_of（CSSN_STATE_MAP 优先）；cssn.py:180-182 未知串告警不猜测",
+          "note": "状态串→legal_status 四态映射；而且 cssn 是「全覆盖国标」源（cssn.py:9-11），可用性上比 openstd 强。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "cssn.py:135-164 _pick(rows, standard_no)：先 norm_no 精确（146-147），否则 _split 数字主体跨前缀匹配（148-164，GB/GB/T/GB/Z 视为同主体）",
+          "note": "能判存在性，且**跨前缀同主体**匹配（cssn.py:136-142）比别家更接近「编号规范」——但仍是匹配策略，不是形式合法性判定；跨前缀回退还可能把 GB/T 版当 GB 版命中。按口径 partial。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "src/core/update/channels/cssn.py (CssnAdapter)",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:flk_client": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "flk_client.py:78 gbrq；flk_client.py:96 gbrq 公布日期；verify.py:150-154 (\"published_date\",\"gbrq\") 进核验载荷",
+          "note": "flk_client 解析 gbrq（公布日期），verify_law 把它作为 published_date 输出。 ／ R6c-3e（2026-09-18）重评：该渠道的发布日期现在落 `ChannelResult.published_date`（一等字段），故由 partial 升 supported；b35 原判定针对的是「只有一个日期槽」的旧代码。"
+        },
+        "修订": {
+          "verdict": "partial",
+          "evidence": "verify.py:57-62 FLK_SXX_MAP{2:'superseded'}；update.py:32 注释「sxx: 3=有效, 2=已修改, 1=已废止」；update.py:40-50 当前非有效版时**另发一次搜索**（sxx=[3]）找同标题有效版提示重导",
+          "note": "sxx=2 能判「已修改」；update.py:44-50 还用「同标题 + flxz∈法律/行政法规/宪法 + 同 sxx=3」去猜新版，但那是**标题匹配**的启发式，不是代替关系，且只取第一个命中。距「代替关系」仍差一步 → partial。"
+        },
+        "废止": {
+          "verdict": "partial",
+          "evidence": "verify.py:57-62 FLK_SXX_MAP{1:'withdrawn'}；verify.py:65-73 STATUS_TEXT{'withdrawn':'已废止'}；flk_client.py:113-117 FlkDetail 无废止日期字段，只解析 gbrq/sxrq",
+          "note": "有权威废止**状态**（比很多渠道强），但 flk 搜索/详情解析里没有废止日期字段，代码也没找 → 废止日期拿不到。"
+        },
+        "现行性": {
+          "verdict": "supported",
+          "evidence": "verify.py:280-305 _map_detail：严格 sxx 枚举映射 + verify.py:289-293 无 sxx → 'unmarked'（不从可访问性推断）+ verify.py:298-301 未知 sxx → unverified 告警；verify.py:318 verify_law 入口",
+          "note": "18 组里最完整的「今天状态」实现：四态映射 + unmarked/not_found/unverified 三分 + 分级 TTL 缓存（verify.py:85-93）。判 supported。"
+        },
+        "编号核验": {
+          "verdict": "partial",
+          "evidence": "flk_client.py:73-81 解析 bbbs（台账稳定 ID）；verify.py:76 用它拼证据链接",
+          "note": "补记（b35 的 declaration_gaps，2026-09-18）：能判「这个号在 flk 权威库里存不存在」，并拿到权威侧的稳定 ID，但没有「写法是否规范」的判定 ⇒ partial。⚠ 不补的后果：按「编号核验」选链时**整条权威法规源会被漏掉**（question_router 只认 answers 里的类）。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "无 ChannelAdapter。代码在 src/core/knowledge/law_source/flk_client.py + verify.py + update.py（不在 ADAPTER_CLASSES，ch:* 中 5 条无适配器的之一）",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:govcn_client": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "govcn_client.py:67 'pubtime': item.get('pubtime')；govcn_client.py:118 detail.publish_date=date_node.get_text(...)（详情页 .date/.time/.pub-date/.publish-time/.articletime）",
+          "note": "列表接口 pubtime + 详情页 DOM 日期两路解析，都是真实现。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "无 ChannelAdapter。代码在 src/core/knowledge/law_source/govcn_client.py（不在 ADAPTER_CLASSES，ch:* 中 5 条无适配器的之一）",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:announce_sources": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（internal-inventory.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed",
+      "answers_detail": {
+        "发布": {
+          "verdict": "supported",
+          "evidence": "announce.py:264-276 _parse_date（取最后一个 1990-2100 合法日期）；announce.py:305-308 item={'title':..., 'published_date': _parse_date(text), 'standard_no': _STD_TOKEN_RE.search(text)}；announce.py:510-516 落库 announcement_observed(..., standard_no, published_date, ...)",
+          "note": "从列表页条目文本解析公告发布日期并落库（announce.py:569 还按 published_date DESC 排序）。⚠局限：只在列表页文本里找日期，公告详情页不解析；列表页无日期时 published_date 为空。"
+        }
+      },
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "无 ChannelAdapter。代码在 src/core/update/announce.py（不在 ADAPTER_CLASSES，ch:* 中 5 条无适配器的之一）",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "seed:law-cn:国家法律法规数据库-检索列表": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:国家法律法规数据库-详情": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:国家法律法规数据库-枚举字典": {
+      "answers": [
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:国家法律法规数据库-首页聚合": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:中国政府网-最新政策静态json": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:中国政府网-国家规章库": {
+      "answers": [
+        "现行性"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:司法部-国家行政法规库-xzfg": {
+      "answers": [
+        "发布",
+        "修订",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:司法部-部门规章栏目": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:最高人民法院-司法解释": {
+      "answers": [
+        "发布",
+        "修订",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:应急管理部-规章-法定主动公开": {
+      "answers": [
+        "发布",
+        "修订",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:生态环境部-法规标准": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:上海市人大-法规公布": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:上海市人民政府-近期信息公开": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:北京市人民政府-政策文件": {
+      "answers": [
+        "发布",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:北京市人大": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东人大网": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东省人民政府-文件库": {
+      "answers": [
+        "发布",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:上海市人民政府-政府规章库": {
+      "answers": [
+        "发布",
+        "修订",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:上海市人大-法规公布ajax-truecms": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:北京市人大常委会-重要发布": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:首都之窗-政府规章-现行有效": {
+      "answers": [
+        "发布",
+        "修订",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:首都之窗-市政府令-按文号": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:首都之窗-地方性法规镜像": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东人大-广东省法规规章规范性文件数据库": {
+      "answers": [
+        "发布",
+        "现行性"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东人大-权威发布公告通知": {
+      "answers": [
+        "发布",
+        "修订"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东省人民政府-粤府令": {
+      "answers": [
+        "发布",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东人大-常委会公报": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:广东省司法厅-政策文件": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:北京市司法局-法律法规规章": {
+      "answers": [
+        "现行性"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:上海市司法局-规范性文件": {
+      "answers": [
+        "发布",
+        "现行性"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:浙江省人大-省域立法法规公告": {
+      "answers": [
+        "发布",
+        "修订"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:浙江省人大-首页": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:浙江省司法厅-政策文件": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（law-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:全国标准信息公共服务平台-国家标准目录": {
+      "answers": [
+        "发布",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:国家标准批准发布公告": {
+      "answers": [
+        "发布",
+        "修订"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:国家标准全文公开系统": {
+      "answers": [
+        "发布",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:中国标准在线服务网": {
+      "answers": [
+        "修订",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:行业标准信息公共服务平台": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:标准网-中机生产力促进中心": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:生态环境部标准": {
+      "answers": [
+        "发布",
+        "修订",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:住房和城乡建设部标准公告": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:工程建设标准化信息网": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:交通运输标准化信息系统": {
+      "answers": [
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:国家能源局公告": {
+      "answers": [
+        "发布",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:地方标准信息公共服务平台": {
+      "answers": [
+        "发布",
+        "修订",
+        "废止",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:江苏省市场监督管理局": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:浙江省市场监督管理局-浙江标准在线": {
+      "answers": [
+        "发布",
+        "修订",
+        "现行性",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:山东省市场监督管理局": {
+      "answers": [
+        "发布",
+        "废止",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:广东省市场监督管理局": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:辽宁省市场监督管理局": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:四川省市场监督管理局": {
+      "answers": [
+        "发布",
+        "修订"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:std-cn:全国标准信息公共服务平台-团体标准": {
+      "answers": [
+        "发布",
+        "编号核验"
+      ],
+      "basis": "R1 调研的机器可读声明（std-cn.md）；本轮未逐条复核",
+      "confidence": "medium",
+      "source": "R1-seed"
+    },
+    "seed:law-cn:中国政府网-政策文件库检索": {
+      "answers": [],
+      "basis": "law-cn.md §2「中国政府网 · 政策文件库 / 政策检索（⚠️ 检索接口实测不可程序化）」：能回答仅「发布 ✅（列表页）/ 其余 ❌」，原文『该检索页对无浏览器会话的直连不返回结果，不可程序化』『带 q 反而不返回；不带 q 时曾返回 43 条 → 判为需浏览器会话态，不可依赖』。附录同条 answers=[]、verification=broken。适配器无（真接口由 ch:govcn/govcn_announce.py 走 search-gov/data，属另一条渠道）。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:国务院公报": {
+      "answers": [],
+      "basis": "law-cn.md §2「中国政府网 · 国务院公报」：能回答「发布 ⚠️ / 修订 ❌ / 废止 ❌ / 现行性 ❌ / 编号核验 ⚠️」，原文『实测 HTTP200 但仅 898 字节，正文只有「中国政府网_中央人民政府门户网站 点击跳转」→ 是一个 JS 跳转壳，不是列表页』『https://www.gov.cn/gongbao/2026/ 实测 HTTP 403 Forbidden』『不可程序化（实测 403 + 跳转壳）』。channel_probes.json 同条 R6a：200/898 bytes/1 链接。附录 answers=[]、verification=broken。⚠ 标记仅为「可能」且取不到条目 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:司法部-国家行政法规库入口-实为跳转flk": {
+      "answers": [],
+      "basis": "law-cn.md §3「司法部 · 法律法规规章其它子栏目（实测为空壳 / 重定向）」：能回答「全部 ❌」，原文引用响应体 `<SCRIPT>var htm=\"https://flk.npc.gov.cn/\";document.location.href=htm;</SCRIPT>`（118 字节），并给出『司法部官网的「国家行政法规库」入口实质是把用户 JS 跳转到 flk.npc.gov.cn』。channel_probes.json 同条 R6a：200/118 bytes/0 链接/title=''。它是转发器不是数据源，五类判定一律转由其目标 flk 承担。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:最高人民检察院-法律法规规范性文件": {
+      "answers": [],
+      "basis": "law-cn.md §4「最高人民检察院 · 法律法规规范性文件」：能回答「发布 ⚠️ / 修订 ❌ / 废止 ❌ / 现行性 ❌ / 编号核验 ❌」，原文『两个 URL 均 HTTP 200，且字节数完全相同（72888），正文片段：…法律法规规范性文件——正文等同于站点首页，未出现任何该栏目条目』『未确认（路径未返回该栏目列表）』。channel_probes.json 同条 R6a：title='中华人民共和国最高人民检察院'（确认返回的是站点首页而非栏目）。栏目标题字符串存在但无任何条目 ⇒ 无证据支持任何一类。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:司法部-备案审查": {
+      "answers": [],
+      "basis": "law-cn.md §4「司法部 · 备案审查」：能回答「发布 ⚠️ / 其余 ❌」，原文『未能定位到独立的一手备案审查栏目 URL』『导航中不存在「备案审查」独立入口；实测按命名规律推测的 .../flfggzdfzfgz/ 返回 404』『说明备案审查属工作动态而非可检索法规库。建议不要把它作为巡检渠道』。无 URL、无列表、无字段 ⇒ 不写任何类。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:应急管理部-法律法规": {
+      "answers": [],
+      "basis": "law-cn.md §5「应急管理部 · 法律法规」：能回答写作「发布 ⚠️ / 其余 ⚠️」，结论『只能兜底抓取』；小节只记到「HTTP200/72740 字节，标题『法律法规』、原文片段『首页 > 服务 > 法律法规标准 > 法律法...』」，**未记任何条目**（与同族的「应急管理部 · 规章」形成对照：后者才给出『煤矿企业安全生产许可证实施办法（…部令第22号公布…）』等具体条目标题）。channel_probes.json 同条锚点仅 `法律法规`（title 串），只证栏目外壳存活。附录同条 answers=[]。⚠ 是「也许能」不是证据 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:住房和城乡建设部-政策发布": {
+      "answers": [],
+      "basis": "law-cn.md §5「住房和城乡建设部 · 政策发布」：能回答「发布 ⚠️ / 其余 ❌」，原文『栏目路径 /gongkai/zhengce/ 实测 HTTP 403 Forbidden』『不可程序化（实测 403）』；首页虽有 2026-09-18 稿但『首屏无日期，以要闻为主』= 时政要闻非文件发布。channel_probes.json 同条 R6a 独立复现：实测 HTTP 403。栏目不可达 ⇒ 无任何类的证据。（同域的 mohurd.py 只抓 /gongkai/zc/wgk/ 标准文告库，与此栏目不同源。）",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:国家市场监督管理总局-法规司": {
+      "answers": [],
+      "basis": "law-cn.md §5「国家市场监督管理总局 · 法规司」：能回答「全部 ❌」，原文『HTTP 200 但仅 3589 字节…只有栏目名，无任何文件条目』『JS 空壳（栏目框架存在，内容未服务端渲染）』『不可程序化（实测为 JS 空壳）』。channel_probes.json 同条 R6a：200/3589 bytes/6 链接/title='法规司'（6 个链接是导航，非条目）。无条目 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:交通运输部-政策解读": {
+      "answers": [],
+      "basis": "law-cn.md §5「交通运输部」：能回答「发布 ⚠️ / 其余 ❌」，原文『栏目 /zhengcejiedu/ 实测 HTTP 404 Not Found（我按命名规律推测的路径不存在）』『未确认（未定位到正确的规章栏目路径）』『需人工在站内确认正确栏目名后重测』。channel_probes.json 同条 R6a 独立复现：实测 HTTP 404。路径不存在且栏目语义（政策解读）本非状态判定 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:国家卫生健康委员会": {
+      "answers": [],
+      "basis": "law-cn.md §5「国家卫生健康委员会」：能回答「全部 ❌」，原文『两个 URL 均实测 HTTP 412 Precondition Failed』『WAF 拒绝无浏览器指纹的直连』『不可程序化（实测 412）』。channel_probes.json 同条 R6a 独立复现：实测 HTTP 412。内容整体取不到 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:工业和信息化部-政策文件": {
+      "answers": [],
+      "basis": "law-cn.md §5「工业和信息化部 · 政策文件」：能回答「全部 ❌」，原文『HTTP 200 但仅 2116 字节，正文只有标题『政策文件』（无条目）』『JSON 网关实测返回 success=false,code=601「您访问的URL不合规，请检查」』『不可程序化（实测空壳 + 网关 601 拒绝）』。channel_probes.json 同条 R6a：200/2116 bytes/0 链接。列表与接口双双不可用 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:人力资源和社会保障部": {
+      "answers": [],
+      "basis": "law-cn.md §5「人力资源和社会保障部」：能回答「全部 ❌」，原文『HTTP 200 但仅 986 字节，且响应体是混淆的 JS 反爬脚本』『t+=\"EO_Bot_Ssid=\"』『需执行 JS 生成 EO_Bot_Ssid Cookie，纯 HTTP 直连不可程序化（需无头浏览器）』。channel_probes.json 同条 R6a：200/986 bytes/0 链接/title=''。取到的是挑战页不是内容 ⇒ 不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:上海市司法局": {
+      "answers": [],
+      "basis": "law-cn.md §6「上海市司法局」：能回答「全部 ❌」，原文『实测 ERR: The SSL connection could not be established（TLS 握手失败，未取得任何 HTTP 状态码）』『不可程序化（实测 SSL 失败）。即便是可访问，司法厅也不是地方性法规的一手来源，优先级低于人大』。channel_probes.json 同条 R6a 独立复现 SSLError(curl 35)。⚠ 另注意 law-cn.md §6 自我更正 3 指出 sft.sh.gov.cn 与 sfj.sh.gov.cn 是两个主机名（sfj 才可用），但本台账这条锚定的就是 sft. 主机 ⇒ 该 URL 上无内容。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:浙江省司法厅": {
+      "answers": [],
+      "basis": "law-cn.md §6「浙江省司法厅（首页）」：能回答「发布 ❌（首页无法规条文）/ 其余 ❌」，原文实测『省司法厅召开律师行业高质量发展座谈会 2026-09-17』，结论『首页不可用（作为法规渠道）——实测证实其首页是厅务动态源』。附录同条 answers=[]、verification=verified（verified 指页面可达，非指含法规）。⚠ 该小节的「更正」指向同站另一栏目 /col/col1229247318/（政策文件），那是台账里**另一条独立渠道** seed:law-cn:浙江省司法厅-政策文件；本条的锚点是首页，不继承其能力。channel_probes.json 同条 R6a：200/56726 bytes/130 链接/title='首页'，130 链接为厅务动态导航。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:浙江省人大": {
+      "answers": [
+        "发布"
+      ],
+      "basis": "law-cn.md §6 散文（L463）实测『发布 ✅（经由 /sylf/fggg/）』⇒ 支持「发布」；⚠ 附录里对应行是「浙江省人大-首页」= [\"发布\"]，本条（浙江省人大）在附录里是 []——原先引错行，已按独立复核 b29 更正；其余四类该节标 ⚠️（弱信号，不是 ❌）⇒ **弱信号不算能力**，故不声明（措辞已按独立复核 b29-fix 更正：我第一版误写成「明确 ❌」，那是把证据说强了）",
+      "confidence": "medium",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:浙江省人民政府-省政府文件": {
+      "answers": [],
+      "basis": "law-cn.md §6「浙江省人民政府 · 省政府文件栏目（⚠️ 实测为服务端 JS 重定向桩，非 JS 空壳）」：能回答「全部 ❌」，原文『HTTP 200 / 1750 字节，可见文本仅「省政府文件」。但完整正文只有一行重定向 <script>location.href='/col/col1229697833/index.html'</script>（Last-Modified: Fri, 11 Apr 2025，属已废弃的旧栏目标识）』『真实栏目实测 HTTP 200 / 10054 字节…但 t2026 计数 = 0，无文档标题』『不可程序化（桩页本身无列表；指向的新栏目亦无服务端条目）』。附录同 URL 条目（浙江省人民政府-省政府文件栏目）answers=[]、verification=broken。channel_probes.json 同 URL（col1229019364）R6a：200/1750 bytes/0 链接/title='省政府文件'。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:浙江省人民政府-省政府文件栏目": {
+      "answers": [],
+      "basis": "同 seed:law-cn:浙江省人民政府-省政府文件（channel_seed.json 两条同 url=https://www.zj.gov.cn/col/col1229019364/index.html、同 note；channel_probes.json 亦各有一条指向同一 URL，R6a 均 200/1750 bytes/0 链接）。law-cn.md §6 同节原文『是服务端 JS 重定向桩而非需 JS 渲染；真实栏目实测 HTTP 200 / 10054 字节但 t2026 计数 = 0 无文档标题，故不可程序化』，能回答「全部 ❌」。附录同条 answers=[]、verification=broken。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "seed:law-cn:浙江省人民政府-政府规章省级有效": {
+      "answers": [],
+      "basis": "law-cn.md §6「浙江省人民政府 · 政府规章 › 省级 › 有效（栏目存在但需 JS）」：能回答「全部 ❌」，原文『HTTP 200 / 10124 字节，可见文本「…政府规章 > 省级 > 有效」——栏目已证实存在，但页面 t2026 计数 = 0，无任何规章标题』『需 JS 渲染 / AJAX（大汉 CMS…）』『端点未确认…dataproxy.jsp 实测 404；站内 JS 中唯一 XHR 为 search.zj.gov.cn 热搜词接口（非列表）』『不可程序化（数据接口未确认）』。channel_probes.json 同条 R6a：200/10124 bytes/38 链接/title='政府信息公开专栏_浙江省人民政府'（38 链接为栏目框架导航，非规章条目）。⚠ 反面对照：同为「政府规章库」的 上海市人民政府-政府规章库 有『现行有效235部』+ 令号 + 修正沿革，才写成 发布/修订/现行性/编号核验；本条一条规章标题都没有 ⇒ 一类都不写。",
+      "confidence": "high",
+      "source": "R6c-1-A"
+    },
+    "ch:ccs_fetcher": {
+      "answers": [],
+      "basis": "internal-inventory.md §2「ccs_fetcher（CCS 分类抓取）」L497 原文：'回答: **分类（CCS）**；不回答状态/效力'。代码 src/core/knowledge/ccs_fetcher.py 逐行核对：只解析 _BLOCK_TITLE(L74 'ph_img_contenta301\">([^<]+)</strong>') 与 _CCS_IN_BLOCK(L75 '【CCS分类】</strong>([A-Z]\\d{2}[^<]*)</li>')，返回 {code, major, sub}(L123)，全文无 status/废止日期/代替号/发布日期字段。",
+      "confidence": "high",
+      "source": "R6c-1-B",
+      "answers_detail": {},
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "无 ChannelAdapter。代码在 src/core/knowledge/ccs_fetcher.py",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "ch:discover_search": {
+      "answers": [],
+      "basis": "internal-inventory.md §2「discover（找标检索）」L510 原文：'回答: **找标（分类→候选标准清单）**；不回答状态/效力'。代码 src/core/update/discover.py L516-517 只读 body.get('results')（dict 契约），真实 openstd HTML 响应无解析；L478 注明'离线单测必须注入 mock'。注意：_to_card L550-551 确有 status 字段并过 map_state_text，但仅由 mock/fixture 供数，且该通路 unwired、不在 routing 链上 ⇒ 不声明任何类。",
+      "confidence": "medium",
+      "source": "R6c-1-B",
+      "answers_detail": {},
+      "audit": {
+        "by": "b35",
+        "at": "2026-09-18",
+        "adapter": "无 ChannelAdapter。代码在 src/core/update/discover.py",
+        "how": "逐条对代码核实（verdict/evidence 见 answers_detail）"
+      }
+    },
+    "seed:std-cn:国家标准化管理委员会": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §1 L127-128 原文：'能回答: 发布? ⚠️（只有新闻，无标准目录） 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌；结论: **不可程序化**（对\"标准巡检\"无结构化价值，只能当舆情源）'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:工信部标准信息服务平台": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L165-167 原文：'反爬: **实测到登录墙** —— 所有查询端点返回 code:10005 登录过期或失效...；结论: **不可程序化**（需登录态）'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:应急管理部标准": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L209-215 原文：'HTTP 200，但响应体仅 465 bytes，正文原文只有「标准--中华人民共和国应急管理部」...；未找到 JSON 端点'；能回答五类全标 ⚠️（未确认）",
+      "confidence": "medium",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:中国通信标准化协会": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L281-287 原文：'正文原文「...公告通知 标准计划 无数据」...未找到公开 JSON 端点'；能回答五类全标 ⚠️；结论: **只能兜底抓取**（JS 渲染，需浏览器）",
+      "confidence": "medium",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:中国电子工业标准化技术协会": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L293-303 原文：'纯 SPA 壳...API 路径从 static/js/app.13569769.js(514KB) 实抄，未验证鉴权要求'；能回答五类全标 ⚠️（未确认）",
+      "confidence": "medium",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:全国团体标准信息平台": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §4 L571-574 原文：'**实测到 WAF** —— /Home/Standard、/Home/StandardList 均返回「WEB 应用防火墙...向右滑动填充拼图」；无头 curl 无法通过'；能回答五类全标 ⚠️（全部被 WAF 挡）",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:金融标准化技术委员会": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L317-322 原文：'http 实测 code=502；https 返回 code=000（连接失败）...能回答: 发布? ❌ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌...**新 URL 未找到**'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:中国标准服务网-ccsainfo": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L309-311 原文：'The SSL connection could not be established（https）/ 连接层失败（http）...；结论: **不可程序化**（站点已失效，勿纳入渠道清单）'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:上海市市场监督管理局": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §3 L405-413 原文：'首页 75 个 <a> 中**无任何\"标准/公告\"栏目链接**.../dfbz/、/bzcx/、/sitemap.html（548 bytes 空壳）...栏目结构未摸清'；能回答五类全标 ⚠️（未核实）",
+      "confidence": "medium",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:北京市市场监督管理局": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §3 L425-430 原文：'后端 http://innerapp.capital-std.com/outerApp/standardSearchAction.do —— ❌ **实测 HTTP 502**；能回答: 发布? ❌ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌（**后端已下线**）'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:企业标准信息公共服务平台": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §4 L581-587 原文：'页面上还挂着 2022 年的通知，**看起来长期未维护**...能回答: 发布? ❌ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:全国标准信息公共服务平台-地方标准-旧路径": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §1 L75-76 原文：'dbPage 注意：实测 searchText= 空、searchText=a、searchText= + op= 均返回 total:0；**地标请改用 dbba.sacinfo.org.cn**'（端点 https://std.samr.gov.cn/db/search/dbPage 恒空）",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:iso": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §5 L597-603 原文：'HTTP **403**，正文原文「Just a moment... Enable JavaScript and cookies to continue」...；无公开无鉴权 API（未确认）；结论: **不可程序化**'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:iec": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §5 L609-615 原文：'HTTP **202**（Accepted）、响应体 0 字节...（典型 bot 缓解）...能回答: 发布? ❌ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:全国标准信息公共服务平台-国际标准动态": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §5 L627-628 原文：'能回答: 发布? ⚠️ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌；结论: **只是动态新闻，不是 ISO/IEC 现行状态目录**；不能替代 ISO/IEC 官方查询'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:全国标准信息公共服务平台-国外标准动态": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §5 L639-640 原文：'能回答: 发布? ⚠️ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌；结论: **只能兜底抓取**（动态新闻性质，非现行状态目录）'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:国家食品安全风险评估中心": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L342-346 原文：'未找到标准目录栏目；https://sppt.cfsa.net.cn:8086/db（企标备案）实测 **SSL 失败**...；结论: **不可程序化**（对标准巡检无结构化价值）'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:std-cn:中国标准化研究院": {
+      "answers": [],
+      "basis": "std-cn.md §7 机器可读附录 该条原文 `\"answers\": []`；std-cn.md §2 L352-358 原文：'内容形态: HTML 门户（首页 / 仅 860 bytes，为跳转壳）...无标准目录；能回答: 发布? ❌ 修订? ❌ 废止? ❌ 现行性? ❌ 编号核验? ❌'",
+      "confidence": "high",
+      "source": "R6c-1-B"
+    },
+    "seed:law-cn:浙江省政策文件库": {
+      "answers": [],
+      "basis": "law-cn.md §『浙江省政策文件库（检索前端）』实测证据：正文只有『浙江省政策文件库 高级检索 全部 地方性法规 … 国家法律法规数据库 国务院政策文件库』，且该节明写『能回答: 全部 ❌（无公开列表端点）』『内容形态: 需 JS 渲染的检索前端（index.js 实测仅 4144 字节且只出现 location.search，说明检索跳转站级搜索 search.zj.gov.cn）』；channel_seed.json 同条 list_endpoint=『未确认(检索跳转站级搜索 search.zj.gov.cn)』、wiring=seed_only、verification=broken，适配器目录 src/core/update/channels/*.py 无任何浙江 adapter（grep 浙江/zj.gov 零命中）。它提供的是人用检索/跳转入口，本身不持有可供解析的条目与状态字段，故五类一条都不落地。其它用途：站内『地方性法规/政府规章/行政规范性文件』分类值（data-v=10003/空/11/12/13）可当作分区枚举参考，但浙江规章仍应改走 seed:law-cn:浙江省司法厅-政策文件（law-cn.md 明示『绕开了浙江政府网需 JS 的政府规章栏目，是浙江规章的可用兜底』）。",
+      "confidence": "high",
+      "source": "R6c-1-C"
+    },
+    "seed:law-cn:law-crawler-rpa-rag-mcp": {
+      "answers": [],
+      "basis": "oss-decomposition.md §9『数据源：config/known_urls.toml —— 人工策展的种子直链表』{name,url,source,aliases} + 搜索引擎配置（baidu_selenium/bing_selenium enabled；baidu_requests/duckduckgo DISABLED）；判定『✅ 已核实』但性质是工具。registry.seed.json 该条自述『属工具非一手发布源』。它不发布也不保管法规状态：抓回来的是中国政府网公报正文页（如 gov.cn/gongbao/content/2017/content_5230272.htm），状态判定仍得回到一手源，故五类不落地。其它用途（真价值）：『把「法规名→权威直链」抽成可评审的 DATA 文件（带 aliases）』直接适用于我们的 govcn_announce/mohurd/mem_gov 列表页抗改版。",
+      "confidence": "high",
+      "source": "R6c-1-C"
+    },
+    "seed:law-cn:legal-database": {
+      "answers": [],
+      "basis": "oss-decomposition.md §10 判定『❌ 不存在或打不开（查无此物）』：`gh api search/repositories?q=legal-database+in:name` 返回 5 个同名仓『全部与「法规/标准获取」无关或不可指认』（sublatesublate-design 5★无描述、RLAN4=APM 项目管理、chiragalwani-EFI=司法案件跟踪…）；坑：『通用到失去指认性的名字』。故无可指认对象→无可声称能力，五类不落地。其它用途：无。建议业主补原始出处链接（该节『建议业主补充』）。",
+      "confidence": "high",
+      "source": "R6c-1-C"
+    },
+    "seed:law-cn:china-law-search": {
+      "answers": [],
+      "basis": "oss-decomposition.md §11 判定『❌ 不存在或打不开（查无此物）』：`...q=china-law-search+in:name` →『0 命中』，模糊搜只返回不同名近似物（chinese-law-mcp / Lawdown / legal-research / ChineseLawsSearch / lawstar-mcp）；该节并明写我们已有官方路径『laws_db.py 直连 https://flk.npc.gov.cn/law-search/search/list（国家法律法规数据库，官方）。任何第三方「china-law-search」都不如我们现有的官方接口』。物不存在⇒五类不落地。其它用途：无（近似名项目也不必看，官方接口已在用）。",
+      "confidence": "high",
+      "source": "R6c-1-C"
+    },
+    "seed:law-cn:govping": {
+      "answers": [],
+      "basis": "oss-decomposition.md §13：npm 包 registry.npmjs.org/govping-mcp-server v1.0.3 存在，但声明的源码仓 github.com/changeflowhq/govping-mcp 返回 404；npm 原文自述『free regulatory intelligence … Search 27,000+ regulatory changes across 2,000+ government sources』且『它自己不抓取，而是作为一个 MCP 客户端连接 GovPing 的托管服务。2,000+ 政府源的采集发生在服务端，不开源』；判定『⚠️ 未核实（半真）…故无代码可拆』。取数链路在闭源服务端、原文与 evidence_url 不可复核（该节坑：『我们的 evidence_url 契约要求点开即见原文 PDF，托管服务无法保证』）⇒五类不落地。其它用途：可借鉴的只有它宣称的 ORCA 统一输出结构，而这正是我们 ChannelResult 已在做的；npm 包与 PulseMCP 目录页可作为「同类产品」材料。",
+      "confidence": "medium",
+      "source": "R6c-1-C"
+    },
+    "seed:law-cn:regradar": {
+      "answers": [],
+      "basis": "oss-decomposition.md §14：`in:name` 命中『至少 6 个同名仓』（Shivay00001=印度、gssasank=US Federal Register、sidnov6=EU EUR-Lex、kingabzpro=泛全球、EvenSB1NM=hackathon、McKnight108=气象雷达），『因无法确定指认对象，不做拆解（避免把 A 的实现安到 B 头上）』『没有一个是「中国法规/标准」』；判定『⚠️ 未核实（半真）』。对象的国别与指认双重不确定⇒对任何一类都不能声称能力，五类不落地。其它用途：若业主本意是 EU 方向，该节与 §15 明示改看 scka-de/regwatch-eu（Apache-2.0 可读源码、同盯 EUR-Lex，已实测拆解）。",
+      "confidence": "medium",
+      "source": "R6c-1-C"
+    },
+    "seed:law-cn:at-ris-mcp": {
+      "answers": [],
+      "basis": "oss-decomposition.md §17：数据源为『奥地利 RIS（Rechtsinformationssystem des Bundes）的官方 OGD API』https://data.bka.gv.at/ris/api/v2.6/，集合为 Bundesrecht（BrKons/BgblAuth…）/Landesrecht/Judikatur/Erlaesse/Bezirke/Gemeinden；坑首条明写『地域不匹配：奥地利 RIS，与中国标准/法规体系无关 —— 纯方法论参考』；判定『✅ 已核实』但对象是奥地利法域。外法域库无法为中国法规/标准给出发布、修订、废止、现行性、编号核验的任何判定⇒五类不落地。其它用途（纯方法论，价值高）：a) fixtures/ 黄金样本目录（真实响应存文件）对口我们『离线可测』；b) reference/ 抄官方 XSD 请求 schema 再写客户端；c) Fassung.FassungVom 时点快照＝『某日当时有效版本』，正对我们 ChannelResult 只有 effective_date、没有 as-of 状态的缺口；d) ratelimit.py 独立限流模块可收敛进 base.py。",
+      "confidence": "high",
+      "source": "R6c-1-C"
+    },
+    "tool:gbmcp": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:openstd_spider": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:gb-downloader": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:gb688_downloader": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:gbqw": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:changedetection-io": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:urlwatch": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:national-standard-monitor-skill": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:law-crawler-rpa-rag-mcp": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:legal-database": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:china-law-search": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:policy-monitor": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:govping": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:regradar": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:regwatch-eu": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:sanmis-crawler": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:at-ris-mcp": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    },
+    "tool:standards-version-check": {
+      "answers": [],
+      "source": "R6c-1-D-rule",
+      "confidence": "high",
+      "basis": "代码仓库/工具（OSS 调研对象），**不是采集通路** ⇒ 不参与五类（R6c-1 规则，不是「我们没查」）"
+    }
+  }
+}

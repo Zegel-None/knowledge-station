@@ -1,0 +1,124 @@
+.venv/
+node_modules/
+# ---- var/ 是运行态目录：内容整体忽略；但 OCR 循环的**代码**是项目资产，必须跟踪 ----
+# 2026-09-16 固化。背景：原先 `var/` 整目录忽略，使 `vlm_ocr.py` / `batch_advance.py`
+# / `next_batch.py` / `audit_text.py` 等**执行代码不受版本控制** → 换机器或重装即
+# 全部丢失；而其中两项修复（撞键组整组弃用、needs-human 永久沉没）一旦丢失，
+# 会**再次静默丢内容**（详见 var/ocr-loop/REPORT-2026-09-16.md 第四节）。
+# 只放行代码与小配置/文档；state、日志、evolve 清单、scratch、产物索引等**仍忽略**。
+var/*
+!var/ocr-loop/
+var/ocr-loop/*
+!var/ocr-loop/*.py
+!var/ocr-loop/*.ps1
+!var/ocr-loop/fixed_classes.json
+!var/ocr-loop/HANDOFF.md
+!var/ocr-loop/REPORT-2026-09-16.md
+!var/ocr-loop/CONTRACT.md
+# 一次性探针/诊断/普查脚本**不进版本控制**：它们是当时取证的临时工具，
+# 属本机资产（结论与判据已固化进代码与 CONTRACT/HANDOFF），
+# 保留在盘上以免误删，但不让仓库变脏。
+var/ocr-loop/probe_*.py
+var/ocr-loop/diag_*.py
+var/ocr-loop/census_*.py
+var/ocr-loop/check_*.py
+__pycache__/
+*.pyc
+.pytest_cache/
+.mimosa/
+.zcode/
+models/
+database/
+/exports/
+parse_out/
+*.log
+.DS_Store
+Thumbs.db
+# SQLite 的运行时伴随文件：数据库一打开就出现、关掉就变，不是内容
+*.db-wal
+*.db-shm
+# 本地 wheel 仓（2.4GB torch 轮子，可重建/可重下）
+wheels_local/
+
+.browser4-cli/
+_rescue/
+
+# 子代理/临时探针的草稿（勿入库；磁盘上保留）
+.tmp-*
+# `.tmp/`（带点的目录，无后缀）—— **2026-10-23 实测漏了一条**：
+# 上面那条 `.tmp-*` 只匹配 `.tmp-xxx` 这种**带后缀**的名字，`.tmp/` 本身不匹配
+# （`git check-ignore -v .tmp/calibrate.py` 返回 1 = 没被忽略）。
+# 后果实测：我在 `.tmp/` 里放了一个临时探针脚本，`tests/test_credentials_namespace.py`
+# 那条**全仓源码扫描**把它扫了进去、当场判红（`源码里仍有系统层写入: .tmp/calibrate.py:104`）。
+# ⇒ 临时目录必须显式忽略，否则它既会污染全仓扫描，也会在 `git add -A` 时被带进库。
+.tmp/
+
+# 记忆入库的续跑状态（机器态，可由 scripts/ingest-dsh-docs-into-memory.mjs 重跑重建；
+# 人对账请看 docs/research/dsh-official/INGEST-LEDGER.md）
+docs/research/dsh-official/ingest-state*.json
+
+# Hindsight 官方文档的本地副本（2026-09-29 迁入，2026-09-28 自 %TEMP%\hs-docs2\ 挪来）。
+# 原始外部资料，约 1.5 MB，可从 hindsight.vectorize.io 随时重下，**不入版本库**。
+# ⚠ 与 docs/research/dsh-official/ 的约定一致：那里也是「原始文档不入库，
+#   入库的是 README / 清单 / 蒸馏笔记」—— 故本目录只排除这两个大文件，
+#   **不排除整个目录**（README.md 版本口径、referenced-files.txt、split.py 必须跟踪，
+#   否则这个目录不可见、取件坑无处可查）。
+docs/research/hindsight-official/llms-full.txt
+docs/research/hindsight-official/openapi.json
+docs/research/hindsight-official/split/
+
+# 检索文献调研的外部原件（2026-09-30 自 %TEMP%\rag\ 迁入）。
+# 同样是「原始外部资料不入库」：PDF/HTML 共约 0.57 MB，**取得命令与 SHA256
+# 记在 docs/research/papers/README.md**（那份必须跟踪，否则原件丢了无处可查）。
+# ⚠ 取件有三条坑，都记在 README 里：web_fetch 不支持 PDF；r.jina.ai 被 401；
+#   猜文件名会下到 404 页而**不报错**（必须验 PDF 文件头）。
+docs/research/papers/*.pdf
+docs/research/papers/*.html
+# 但 mst.txt 是**我提取的纯文本**（读过的证据），跟踪它
+!docs/research/papers/README.md
+
+# ⚠ 教训留痕（2026-09-22，错话/多余动作保留 + 就地更正）：这里曾加过一条
+#   `plugin/scripts/e2e-mut*.mjs`，为的是"把**变异副本**放进代码树、再用 ignore 遮住"。
+#   **那个办法是坏的**：① 副本会被 `tests/test_credentials_namespace.py` 的**全仓旧名扫描**扫到
+#   ⇒ 那条用例红、门禁跟着红；② 更糟的是"静默不跟踪"—— 将来真有人建同名文件就会**悄悄不进 git**
+#   （本仓真出过 `.gitignore` 吞生产文件的事故，见开发史 §10 批 0 第 1 条）。
+#   ⇒ **glob 已删除**；现在把变异副本放 `%TEMP%`（副本内把 `REPO` 指向仓库绝对路径），树里不留副本。
+#   完整经过见 `docs/DEVELOPMENT-HISTORY.md` §10.148 的更正小节。
+
+# 项目级 .dsh/：skill 副本与本地状态，用户级 ~/.dsh/ 已有同一份
+.dsh/
+
+# 本机探测日志（0 受控，2026-10-05 移入 var/_trash-2026-10-05/）
+stdscan/
+
+# var/ 的说明文档要跟仓库走（其余 var/* 仍忽略）
+!var/README.md
+
+# 回收区的**说明文档**也要跟仓库走（2026-10-11）。
+# 理由：回收区里装的是**本机大件**（15 GB 实验库/探针），不该入库；
+# 但「**这里装了什么、按什么判据移进来的、怎么搬回去、删之前要先做什么**」
+# 是**要交接的知识** —— 丢了它，下次整理的人只会看到一坨没有来历的文件
+# （本仓真出过"产物被移走 → 后人以为丢了 → 重造一遍"的事故，见 var/README.md §二）。
+# ⚠ 三段式**必须这么写**：git 不会进入被忽略的目录，所以
+#   ① 先把目录本身放行 → ② 再把里面全部忽略 → ③ 最后只放行 README。
+#   （少任何一段，第 ③ 段都不生效 —— 实测过。）
+!var/_trash-*/
+var/_trash-*/*
+!var/_trash-*/README.md
+
+# agent 的目标/交接状态（本机）—— 与 .dsh/ 同类，不随仓库走
+/output/
+
+# 项目级 agent 配置（Stop hook 等）
+/.codebuddy/
+
+# gov-qa 轮询：**锁文件不入库，水位入库存**（spec 004 T001，2026-10-10 补做）。
+# 锁是运行态、含持有者 pid，入库会让每次 poll 都制造一个假冲突。
+# 实测现场就残留过一把死锁（pid 31704 已不存在），挡掉后续 poll。
+tools/gov-qa/state/.poll.lock
+
+# 法规目录刷新的**回滚快照**（spec 006 T020）：约 3.9 MB 的 29,764 行 CSV，
+# 是**跑一次刷新前导出的运行态产物**，不是源码。按本仓「原始/大体积产物不入库」
+# 的既有约定（同 docs/research/papers/*.pdf、hindsight-official/llms-full.txt），
+# 留在盘上不入库；**重建命令**见 specs/006-law-catalog-refresh/research.md R1。
+specs/006-law-catalog-refresh/rollback-*.csv

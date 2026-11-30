@@ -1,0 +1,28 @@
+{
+ "definition": "样板字符数 / 整段字符数；样板 = 标准名 + '> ' + 章节路径 + '> ' + 条款号 + 换行；样板字符数 = len(retrieval_text) − len(body)",
+ "scope": "全表 521978 / 521978 条（不是抽样，不是前缀）",
+ "why_v2": "v1 没写定义、且只取前 20000 行（正文中位 63 vs 全库 55，偏长）—— 独立复核 F7 指出后重做",
+ "library": {
+  "n": 521978,
+  "boiler_chars_median": 32.0,
+  "body_chars_median": 55.0,
+  "total_chars_median": 90.0,
+  "share_median": 0.3706,
+  "share_mean": 0.4011,
+  "share_p90": 0.7333,
+  "share_p99": 0.8421
+ },
+ "benchmark_171_gold_by_kind": {
+  "定义": {
+   "n": 59,
+   "share_median": 0.2893,
+   "share_mean": 0.2904
+  },
+  "要求": {
+   "n": 20,
+   "share_median": 0.3295,
+   "share_mean": 0.3157
+  }
+ },
+ "note_for_the_dilution_hypothesis": "定义/要求两类的样板占比几乎相同 ⇒ 占比本身**解释不了**要求类表现更差；那半个问题在 ab-analysis.json 的逐条翻转里（要求类翻出多于翻进），但那是**观测**，机制**未单验**"
+}
